@@ -137,4 +137,5 @@ async function runQueue(){
 $('#pause').onclick=()=>{state.paused=true;state.running=false;notify('جارٍ إيقاف الحملة بعد انتهاء الرسالة الحالية.');update();};
 $('#resume').onclick=async()=>{if(!$('#consent').checked){notify('أكد موافقة العملاء أولاً.',true);return;}state.paused=false;state.running=true;update();log('استكمال الحملة من السجل '+(state.cursor+1));await runQueue();};
 window.addEventListener('beforeunload',e=>{if(state.running){e.preventDefault();e.returnValue='';}});
-async function bootstrap(){ await initDb(); await refreshSims(); update(); }\nbootstrap().catch(e=>notify('تعذر تهيئة التطبيق: '+e.message,true));
+async function bootstrap(){ await initDb(); await refreshSims(); update(); }
+bootstrap().catch(e=>notify('تعذر تهيئة التطبيق: '+e.message,true));
