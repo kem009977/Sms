@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -euo pipefail
+mkdir -p android/app/src/main/java/com/waselsms/app
+cat > android/app/src/main/java/com/waselsms/app/BulkSmsPlugin.java <<'JAVA'
+package com.waselsms.app;
+
+import android.Manifest;
+import android.content.Context;
+import android.telephony.SmsManager;
+import android.telephony.SubscriptionInfo;
+import android.telephony.SubscriptionManager;
+import android.content.pm.PackageManager;
+import androidx.core.content.ContextCompat;
+import com.getcapacitor.*;
+import com.getcapacitor.annotation.*;
+import java.util.*;
+
+@CapacitorPlugin(name = "BulkSms", permissions = {
+ @Permission(alias = "sms", strings = { Manifest.permission.SEND_SMS }),
+ @Permission(alias = "phone", strings = { Manifest.permission.READ_PHONE_STATE })
+})
+public class BulkSmsPlugin extends Plugin {
+ @PluginMethod public void requestSmsPermission(PluginCall call) {
+  if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) { call.resolve(); return; }
+  requestPermissionForAlias("sms", call, "permissionCallback");
+ }
+ @PermissionCallback private void permissionCallback(PluginCall call) {
+  if (getPermissionState("sms") == PermissionState.GRANTED) call.resolve();
+  else call.reject("لم يتم منح صلاحية إرسال الرسائل SMS");
+ }
+ @PluginMethod public void listSims(PluginCall call) {
+  JSArray sims = new JSArray();
+  try {
+   if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) {
+    SubscriptionManager sm = (SubscriptionManager)getContext().getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE);
+    List<SubscriptionInfo> list = sm.getActiveSubscriptionInfoList();
+    if (list != null) for (SubscriptionInfo info : list) {
+     JSObject item = new JSObject(); item.put("subscriptionId", info.getSubscriptionId());
+     item.put("slotIndex", info.getSimSlotIndex()); item.put("displayName", info.getDisplayName().toString()); sims.put(item);
+    }
+   }
+   JSObject out = new JSObject(); out.put("sims", sims); call.resolve(out);
+  } catch (Exception e) { call.reject("تعذر قراءة شرائح الاتصال", e); }
+ }
+ @PluginMethod public void send(PluginCall call) {
+  String phone = call.getString("phone"), message = call.getString("message");
+  int subId = call.getInt("subscriptionId", -1);
+  if (phone == null || phone.trim().isEmpty() || message == null || message.isEmpty()) { call.reject("رقم الهاتف أو نص الرسالة فارغ"); return; }
+  if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) { call.reject("صلاحية SMS غير ممنوحة"); return; }
+  try {
+   SmsManager manager;
+   if (subId >= 0 && android.os.Build.VERSION.SDK_INT >= 22) manager = SmsManager.getSmsManagerForSubscriptionId(subId);
+   else manager = SmsManager.getDefault();
+   ArrayList<String> parts = manager.divideMessage(message);
+   if (parts.size() == 1) manager.sendTextMessage(phone, null, message, null, null);
+   else manager.sendMultipartTextMessage(phone, null, parts, null, null);
+   JSObject result = new JSObject(); result.put("queued", true); call.resolve(result);
+  } catch (Exception e) { call.reject("تعذر تسليم الرسالة لنظام Android: " + e.getMessage(), e); }
+ }
+}
+JAVA
+cat > android/app/src/main/java/com/waselsms/app/MainActivity.java <<'JAVA'
+package com.waselsms.app;
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+public class MainActivity extends BridgeActivity {
+ @Override public void onCreate(Bundle savedInstanceState) {
+  registerPlugin(BulkSmsPlugin.class);
+  super.onCreate(savedInstanceState);
+ }
+}
+JAVA
+python3 - <<'PY'
+p='android/app/src/main/AndroidManifest.xml'
+s=open(p).read()
+needle='<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
+perms='\n    <uses-permission android:name="android.permission.SEND_SMS" />\n    <uses-permission android:name="android.permission.READ_PHONE_STATE" />'
+if 'android.permission.SEND_SMS' not in s: s=s.replace(needle,needle+perms)
+open(p,'w').write(s)
+PY
