@@ -53,7 +53,7 @@ app.innerHTML = `
 const log = (msg, type='info') => { const box=$('#activity'); if(box.querySelector('.empty')) box.innerHTML=''; const el=document.createElement('p'); el.className='activity-item '+type; el.textContent=new Date().toLocaleTimeString('ar')+' — '+msg; box.prepend(el); };
 const norm = v => String(v ?? '').trim();
 const pick = (obj, keys) => { const k=Object.keys(obj).find(x=>keys.includes(x.toLowerCase().replace(/[ _-]/g,''))); return k ? obj[k] : ''; };
-const cleanRows = raw => raw.map(x=>({phone:norm(pick(x,['phone','mobile','number','phonenumber','mobilenumber','رقم الهاتف','الهاتف','رقم','الجوال'])), message:norm(pick(x,['message','sms','text','body','الرسالة','نص الرسالة']))})).filter(x=>x.phone && x.message).map(x=>({...x,status:'pending'}));
+const cleanRows = raw => raw.map(x=>({phone:norm(pick(x,['phone','mobile','number','phonenumber','mobilenumber','رقمالهاتف','الهاتف','رقم','الجوال'])), message:norm(pick(x,['message','sms','text','body','الرسالة','نصالرسالة']))})).filter(x=>x.phone && x.message).map(x=>({...x,status:'pending'}));
 function update(){
  const total=state.rows.length, done=state.sent+state.failed, pct=total?Math.floor(done/total*100):0;
  $('#total').textContent=total; $('#sent').textContent=state.sent; $('#pending').textContent=Math.max(0,total-done); $('#failed').textContent=state.failed;
