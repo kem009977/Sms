@@ -29,6 +29,13 @@ public class BulkSmsPlugin extends Plugin {
   else call.reject("لم يتم منح صلاحية إرسال الرسائل SMS");
  }
  @PluginMethod public void listSims(PluginCall call) {
+  if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+   requestPermissionForAlias("phone", call, "phonePermissionCallback"); return;
+  }
+  resolveSims(call);
+ }
+ @PermissionCallback private void phonePermissionCallback(PluginCall call) { resolveSims(call); }
+ private void resolveSims(PluginCall call) {
   JSArray sims = new JSArray();
   try {
    if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) {
