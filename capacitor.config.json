@@ -1,0 +1,12 @@
+{
+  "appId": "com.waselsms.app",
+  "appName": "واصل SMS",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "SQLite": {
+      "iosDatabaseLocation": "Library/CapacitorDatabase",
+      "androidDatabaseLocation": "databases"
+    }
+  }
+}
