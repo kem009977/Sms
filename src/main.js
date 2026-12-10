@@ -3,6 +3,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { SQLiteConnection, CapacitorSQLite } from '@capacitor-community/sqlite';
 import * as XLSX from 'xlsx';
 import initSqlJs from 'sql.js';
+import sqlWasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 
 const BulkSms = registerPlugin('BulkSms');
 const $ = (s) => document.querySelector(s);
@@ -87,7 +88,7 @@ async function loadExcel(file){
 }
 let sqlDb=null, dbTables=[];
 async function loadSqlite(file){
- const SQL=await initSqlJs({locateFile:f=>'https://sql.js.org/dist/'+f}); const bytes=new Uint8Array(await file.arrayBuffer()); sqlDb=new SQL.Database(bytes);
+ const SQL=await initSqlJs({locateFile:()=>sqlWasmUrl}); const bytes=new Uint8Array(await file.arrayBuffer()); sqlDb=new SQL.Database(bytes);
  const result=sqlDb.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
  if(!result.length||!result[0].values.length) throw new Error('قاعدة البيانات لا تحتوي على جداول.');
  dbTables=result[0].values.map(x=>x[0]); $('#tableSelect').innerHTML=dbTables.map(t=>'<option>'+escapeHtml(t)+'</option>').join(''); fillColumns();$('#modal').classList.remove('hidden');
