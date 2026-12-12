@@ -10,7 +10,7 @@ const $ = s => document.querySelector(s);
 const state = { rows:[], sent:0, failed:0, cursor:0, running:false, paused:false, cancelled:false, simId:-1, db:null, history:[] };
 const app = $('#app');
 app.innerHTML = `
-<header class="topbar" id="homeBar"><b class="bar-title">واصل</b><div class="bar-actions"><button id="historyOpen" class="icon-btn" title="سجل الرسائل">▤</button><button id="settingsOpen" class="icon-btn" title="الإعدادات">⚙</button></div></header>
+<header class="topbar" id="homeBar"><b class="bar-title">واصل</b><div class="bar-actions"><button id="historyOpen" class="icon-btn" title="سجل الرسائل"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h12M8 12h12M8 19h12M3 5h.01M3 12h.01M3 19h.01"/></svg></button><button id="settingsOpen" class="icon-btn" title="الإعدادات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.2.9-1.2 2.1-1.4-.6a8 8 0 0 1-1.6.9l-.2 1.5h-2.4l-.2-1.5a8 8 0 0 1-1.6-.9l-1.4.6-1.2-2.1 1.2-.9a7 7 0 0 1 0-1.9l-1.2-.9 1.2-2.1 1.4.6a8 8 0 0 1 1.6-.9l.2-1.5h2.4l.2 1.5a8 8 0 0 1 1.6.9l1.4-.6 1.2 2.1-1.2.9a7 7 0 0 1 0 1.8Z"/></svg></button></div></header>
 <main id="homePage">
  <section class="panel"><h2>استيراد البيانات</h2><div class="import-grid">
   <label class="upload" for="excel"><span class="file-icon green-bg">XLS</span><b>استيراد Excel / CSV</b><input id="excel" type="file" accept=".xlsx,.xls,.csv"/></label>
@@ -29,10 +29,10 @@ app.innerHTML = `
   <div class="table-wrap"><table><thead><tr><th>الاسم</th><th>رقم الهاتف</th><th>الرسالة</th><th>الحالة</th></tr></thead><tbody id="rows"><tr><td colspan="4" class="empty">لا توجد رسائل</td></tr></tbody></table></div>
  </section>
 </main>
-<section id="historyPage" class="hidden"><header class="topbar history-bar"><button id="historyBack" class="icon-btn">‹</button><b class="bar-title">سجل الرسائل</b><span></span></header><main><section class="panel">
+<section id="historyPage" class="hidden"><header class="topbar history-bar"><button id="historyBack" class="icon-btn"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b class="bar-title">سجل الرسائل</b><span></span></header><main><section class="panel">
  <div class="search-wrap"><input id="historySearch" placeholder="بحث بالاسم أو الرقم"/></div>
  <div class="fields-grid history-filters"><div class="field"><label>من تاريخ</label><input id="historyFrom" type="date"/></div><div class="field"><label>إلى تاريخ</label><input id="historyTo" type="date"/></div></div>
- <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الرقم</th><th>الرسالة</th></tr></thead><tbody id="historyRows"><tr><td colspan="5" class="empty">لا يوجد سجل</td></tr></tbody></table></div>
+ <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الرقم</th><th>الرسالة</th></tr></thead><tbody id="historyRows"><tr><td colspan="3" class="empty">لا يوجد سجل</td></tr></tbody></table></div>
  </section></main></section>
 <div id="settingsModal" class="modal hidden"><div class="dialog"><div class="section-head"><h2>الإعدادات</h2><button id="settingsClose" class="icon-btn">×</button></div>
  <div class="field"><label>شريحة الاتصال</label><select id="sim"><option value="-1">الشريحة الافتراضية</option></select><small id="simNote"></small></div>
@@ -189,9 +189,9 @@ $('#resume').onclick=async()=>{if(!$('#consent').checked){notify('يرجى تأ�
 $('#cancel').onclick=async()=>{await BulkSms.cancelBackgroundQueue();state.cancelled=true;state.paused=false;state.running=false;notify('تم إلغاء الحملة.');update();};
 
 async function loadHistory(){
- if(!state.db){$('#historyRows').innerHTML='<tr><td colspan="5" class="empty">سجل الرسائل متاح بعد فتح التطبيق على Android.</td></tr>';return;}
- try{const r=await state.db.query('SELECT id,name,phone,message,status,created_at,sent_at FROM messages ORDER BY id DESC');state.history=r.values||[];renderHistory();}
- catch(e){$('#historyRows').innerHTML='<tr><td colspan="5" class="empty">تعذر قراءة السجل.</td></tr>';}
+ if(!Capacitor.isNativePlatform()){$('#historyRows').innerHTML='<tr><td colspan="3" class="empty">سجل الرسائل متاح على Android.</td></tr>';return;}
+ try{const r=await BulkSms.getSentHistory();state.history=r.rows||[];renderHistory();}
+ catch(e){$('#historyRows').innerHTML='<tr><td colspan="3" class="empty">تعذر قراءة السجل.</td></tr>';}
 }
 function renderHistory(){
  const q=norm($('#historySearch').value).toLowerCase(),from=$('#historyFrom').value,to=$('#historyTo').value,body=$('#historyRows');body.innerHTML='';
