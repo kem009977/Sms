@@ -31,11 +31,17 @@ app.innerHTML = `
   <div class="table-wrap"><table><thead><tr><th>رقم الهاتف</th><th>الرسالة</th><th>الحالة</th></tr></thead><tbody id="rows"><tr><td colspan="3" class="empty">لا توجد رسائل</td></tr></tbody></table></div>
  </section>
 </main>
-<section id="historyPage" class="hidden"><header class="topbar history-bar"><button id="historyBack" class="icon-btn"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b class="bar-title">سجل الرسائل</b><span></span></header><main><section class="panel">
- <div class="search-wrap"><input id="historySearch" placeholder="بحث بالاسم أو الرقم"/></div>
- <div class="fields-grid history-filters"><div class="field"><label>من تاريخ</label><input id="historyFrom" type="date" lang="en" dir="ltr" aria-label="From date"/></div><div class="field"><label>إلى تاريخ</label><input id="historyTo" type="date" lang="en" dir="ltr" aria-label="To date"/></div></div>
- <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الرقم</th><th>الرسالة</th></tr></thead><tbody id="historyRows"><tr><td colspan="3" class="empty">لا يوجد سجل</td></tr></tbody></table></div>
- </section></main></section>
+<section id="historyPage" class="hidden"><header class="topbar history-bar"><button id="historyBack" class="icon-btn"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b class="bar-title">سجل الرسائل</b><span></span></header><main>
+ <section class="panel history-filter-panel">
+  <div class="search-wrap"><input id="historySearch" placeholder="بحث بالاسم أو الرقم"/></div>
+  <div class="history-filter-row">
+   <div class="field"><label>من تاريخ</label><input id="historyFrom" type="date" lang="en" dir="ltr" aria-label="From date"/></div>
+   <div class="field"><label>إلى تاريخ</label><input id="historyTo" type="date" lang="en" dir="ltr" aria-label="To date"/></div>
+   <button id="historyPrint" class="btn light history-print" type="button" title="طباعة السجل وحفظه PDF" aria-label="طباعة السجل وحفظه PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/><path d="M17 11h.01"/></svg><span>PDF</span></button>
+  </div>
+ </section>
+ <section class="panel history-table-panel"><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الوقت</th><th>الرقم</th><th>الرسالة</th></tr></thead><tbody id="historyRows"><tr><td colspan="4" class="empty">لا يوجد سجل</td></tr></tbody></table></div></section>
+</main></section>
 <div id="settingsModal" class="modal hidden"><div class="dialog"><div class="section-head"><h2>الإعدادات</h2><button id="settingsClose" class="icon-btn">×</button></div>
  <div class="field"><label>شريحة الاتصال</label><select id="sim"><option value="-1">الشريحة الافتراضية</option></select><small id="simNote"></small></div>
  <div class="field"><label>الفاصل بين الرسائل</label><select id="delay"><option value="0">بدون فاصل</option><option value="500" selected>نصف ثانية</option></select></div>
@@ -218,6 +224,7 @@ function renderHistory(){
 $('#historyOpen').onclick=async()=>{$('#homePage').classList.add('hidden');$('#homeBar').classList.add('hidden');$('#historyPage').classList.remove('hidden');await loadHistory();};
 $('#historyBack').onclick=()=>{$('#historyPage').classList.add('hidden');$('#homePage').classList.remove('hidden');$('#homeBar').classList.remove('hidden');};
 ['historySearch','historyFrom','historyTo'].forEach(id=>$('#'+id).addEventListener('input',renderHistory));
+$('#historyPrint').onclick=()=>{renderHistory();window.print();};
 $('#settingsOpen').onclick=()=>$('#settingsModal').classList.remove('hidden');
 $('#settingsClose').onclick=()=>$('#settingsModal').classList.add('hidden');
 $('#settingsModal').addEventListener('click',e=>{if(e.target.id==='settingsModal')$('#settingsModal').classList.add('hidden');});
