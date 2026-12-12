@@ -97,7 +97,7 @@ open(p,'w').write(s)
 p='android/app/src/main/AndroidManifest.xml'
 s=open(p).read()
 if 'android.permission.FOREGROUND_SERVICE' not in s:
- s=s.replace('</manifest>','    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>')
+ s=s.replace('</manifest>','    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>')
 if 'QueueService' not in s:
  s=s.replace('</application>','    <service android:name=".SmsBackgroundPlugin$QueueService" android:exported="false" android:foregroundServiceType="dataSync" />\n    <receiver android:name=".SmsBackgroundPlugin$SentReceiver" android:exported="false" />\n</application>')
 open(p,'w').write(s)
