@@ -18,13 +18,19 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @CapacitorPlugin(name="SmsBackground", permissions={
- @Permission(alias="smsbg", strings={Manifest.permission.SEND_SMS})
+ @Permission(alias="smsbg", strings={Manifest.permission.SEND_SMS}),\n @Permission(alias="notifications", strings={Manifest.permission.POST_NOTIFICATIONS})
 })
 public class SmsBackgroundPlugin extends Plugin {
  @PluginMethod public void startBackgroundQueue(PluginCall c){
   JSArray rows=c.getArray("rows");
   if(rows==null||rows.length()==0){c.reject("لا توجد رسائل");return;}
   if(ContextCompat.checkSelfPermission(getContext(),Manifest.permission.SEND_SMS)!=PackageManager.PERMISSION_GRANTED){c.reject("صلاحية SMS غير ممنوحة");return;}
+  if(Build.VERSION.SDK_INT>=33 && getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){requestPermissionForAlias("notifications",c,"notificationPermissionCallback");return;}
+  launchQueue(c);
+ }
+ @PermissionCallback private void notificationPermissionCallback(PluginCall c){launchQueue(c);}
+ private void launchQueue(PluginCall c){
+  JSArray rows=c.getArray("rows");if(rows==null||rows.length()==0){c.reject("لا توجد رسائل");return;}
   Intent i=new Intent(getContext(),QueueService.class);i.setAction("START");i.putExtra("rows",rows.toString());i.putExtra("sim",c.getInt("subscriptionId",-1));i.putExtra("delay",c.getInt("delayMs",500));
   if(Build.VERSION.SDK_INT>=26)getContext().startForegroundService(i);else getContext().startService(i);c.resolve();
  }
