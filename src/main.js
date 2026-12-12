@@ -5,7 +5,7 @@ import * as XLSX from 'xlsx';
 import initSqlJs from 'sql.js';
 import sqlWasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 
-const BulkSms = registerPlugin('BulkSms');
+const BulkSms = registerPlugin('BulkSms');\nconst BackgroundSms = registerPlugin('SmsBackground');
 const $ = s => document.querySelector(s);
 const state = { rows:[], sent:0, failed:0, cursor:0, running:false, paused:false, cancelled:false, simId:-1, db:null, history:[] };
 const app = $('#app');
@@ -180,17 +180,17 @@ $('#start').onclick=async()=>{
  if(!state.rows.length)return;
  try{
   await BulkSms.requestSmsPermission();
-  await BulkSms.startBackgroundQueue({rows:state.rows.map(r=>({phone:r.phone,message:r.message})),subscriptionId:state.simId,delayMs:Number($('#delay').value)});
+  await BackgroundSms.startBackgroundQueue({rows:state.rows.map(r=>({phone:r.phone,message:r.message})),subscriptionId:state.simId,delayMs:Number($('#delay').value)});
   state.running=true;state.paused=false;state.cancelled=false;notify('بدأ الإرسال في الخلفية. سيستمر عند تصغير التطبيق.');update();
  }catch(e){state.running=false;notify(e.message||'تعذر بدء الإرسال.',true);update();}
 };
-$('#pause').onclick=async()=>{await BulkSms.pauseBackgroundQueue();state.paused=true;state.running=false;notify('تم إيقاف الإرسال مؤقتاً.');update();};
-$('#resume').onclick=async()=>{if(!$('#consent').checked){notify('يرجى تأكيد موافقة العملاء من الإعدادات.',true);return;}await BulkSms.resumeBackgroundQueue();state.paused=false;state.running=true;update();};
-$('#cancel').onclick=async()=>{await BulkSms.cancelBackgroundQueue();state.cancelled=true;state.paused=false;state.running=false;notify('تم إلغاء الحملة.');update();};
+$('#pause').onclick=async()=>{await BackgroundSms.pauseBackgroundQueue();state.paused=true;state.running=false;notify('تم إيقاف الإرسال مؤقتاً.');update();};
+$('#resume').onclick=async()=>{if(!$('#consent').checked){notify('يرجى تأكيد موافقة العملاء من الإعدادات.',true);return;}await BackgroundSms.resumeBackgroundQueue();state.paused=false;state.running=true;update();};
+$('#cancel').onclick=async()=>{await BackgroundSms.cancelBackgroundQueue();state.cancelled=true;state.paused=false;state.running=false;notify('تم إلغاء الحملة.');update();};
 
 async function loadHistory(){
  if(!Capacitor.isNativePlatform()){$('#historyRows').innerHTML='<tr><td colspan="3" class="empty">سجل الرسائل متاح على Android.</td></tr>';return;}
- try{const r=await BulkSms.getSentHistory();state.history=r.rows||[];renderHistory();}
+ try{const r=await BackgroundSms.getSentHistory();state.history=r.rows||[];renderHistory();}
  catch(e){$('#historyRows').innerHTML='<tr><td colspan="3" class="empty">تعذر قراءة السجل.</td></tr>';}
 }
 function renderHistory(){
