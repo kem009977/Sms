@@ -126,14 +126,17 @@ $('#importData').onclick=async()=>{
   if(sqlDb){const table=$('#tableSelect').value;const result=sqlDb.exec('SELECT * FROM "'+table.replace(/"/g,'""')+'"');if(!result.length)throw new Error('الجدول فارغ.');raw=result[0].values.map(row=>Object.fromEntries(result[0].columns.map((c,i)=>[c,row[i]])));}
   state.rows=raw.map(x=>({name:nameCol?norm(x[nameCol]):'',phone:norm(x[phoneCol]),message:norm(x[msgCol]),status:'pending',createdAt:Date.now()})).filter(x=>x.phone&&x.message);
   if(!state.rows.length)throw new Error('لم توجد سجلات تحتوي على رقم ورسالة. تحقق من اختيار الأعمدة.');
-  state.sent=0;state.failed=0;state.cursor=0;state.paused=false;state.cancelled=false;
+  // Treat every successful import as a completely new campaign.
+  // Never carry the previous campaign's counters or queue size into this file.
+  state.sent=0;state.failed=0;state.cursor=0;state.queueTotal=state.rows.length;
+  state.running=false;state.paused=false;state.cancelled=false;state.startedAt=0;
   await saveRows(); update(); $('#importConfig').classList.add('hidden'); notify('تم استيراد '+state.rows.length+' رسالة.');
  }catch(e){notify(e.message,true);}
 };
 $('#cancelImport').onclick=()=>$('#importConfig').classList.add('hidden');
 
 function update(){
- const total=state.queueTotal||state.rows.length,done=state.sent+state.failed,pct=total?Math.floor(done/total*100):0;
+ const total=state.rows.length,done=state.sent+state.failed,pct=total?Math.min(100,Math.floor(done/total*100)):0;
  $('#percent').textContent=pct+'%';$('#bar').style.width=pct+'%';$('#progressCount').textContent=done+' من '+total;$('#shown').textContent=total+' رسالة';
  $('#start').disabled=!total||state.running||state.paused||state.cursor>=total;
  $('#pause').disabled=!state.running;$('#resume').disabled=!state.paused;$('#cancel').disabled=!state.running&&!state.paused;
@@ -213,7 +216,20 @@ $('#settingsModal').addEventListener('click',e=>{if(e.target.id==='settingsModal
 window.addEventListener('beforeunload',e=>{if(state.running){e.preventDefault();e.returnValue='';}});
 async function refreshBackgroundStatus(){
  if(!Capacitor.isNativePlatform())return;
- try{const r=await BackgroundSms.getQueueStatus();if(r.total>0){state.sent=r.sent||0;state.failed=r.failed||0;state.cursor=state.sent+state.failed;state.paused=!!r.paused;state.cancelled=!!r.cancelled;state.running=!r.finished&&!state.paused&&!state.cancelled;state.startedAt=r.startedAt||state.startedAt;state.queueTotal=r.total||state.queueTotal;update();}}
+ try{
+  const r=await BackgroundSms.getQueueStatus();
+  // A finished/old native queue must not overwrite a newly imported campaign.
+  const shouldSyncNativeQueue = state.running || state.paused || (!state.rows.length && !r.finished && !r.cancelled);
+  if(r.total>0 && shouldSyncNativeQueue){
+   state.sent=Number(r.sent)||0;state.failed=Number(r.failed)||0;
+   state.cursor=Math.min(state.rows.length||Number(r.total),state.sent+state.failed);
+   state.paused=!!r.paused;state.cancelled=!!r.cancelled;
+   state.running=!r.finished&&!state.paused&&!state.cancelled;
+   state.startedAt=r.startedAt||state.startedAt;
+   if(!state.rows.length)state.queueTotal=Number(r.total)||0;
+   update();
+  }
+ }
  catch(e){console.warn('Queue status',e);}
 }
 setInterval(refreshBackgroundStatus,1200);
