@@ -85,3 +85,20 @@ perms='\n    <uses-permission android:name="android.permission.SEND_SMS" />\n   
 if 'android.permission.SEND_SMS' not in s: s=s.replace(needle,needle+perms)
 open(p,'w').write(s)
 PY
+
+mkdir -p android/app/src/main/java/com/waselsms/app
+cp scripts/android-src/SmsBackgroundPlugin.java android/app/src/main/java/com/waselsms/app/SmsBackgroundPlugin.java
+python3 - <<'PY'
+p='android/app/src/main/java/com/waselsms/app/MainActivity.java'
+s=open(p).read()
+if 'SmsBackgroundPlugin.class' not in s:
+ s=s.replace('registerPlugin(BulkSmsPlugin.class);','registerPlugin(BulkSmsPlugin.class);\n  registerPlugin(SmsBackgroundPlugin.class);')
+open(p,'w').write(s)
+p='android/app/src/main/AndroidManifest.xml'
+s=open(p).read()
+if 'android.permission.FOREGROUND_SERVICE' not in s:
+ s=s.replace('</manifest>','    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>')
+if 'QueueService' not in s:
+ s=s.replace('</application>','    <service android:name=".SmsBackgroundPlugin$QueueService" android:exported="false" android:foregroundServiceType="dataSync" />\n    <receiver android:name=".SmsBackgroundPlugin$SentReceiver" android:exported="false" />\n</application>')
+open(p,'w').write(s)
+PY
