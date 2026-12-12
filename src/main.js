@@ -8,7 +8,7 @@ import sqlWasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 const BulkSms = registerPlugin('BulkSms');
 const BackgroundSms = registerPlugin('SmsBackground');
 const $ = s => document.querySelector(s);
-const state = { rows:[], sent:0, failed:0, cursor:0, running:false, paused:false, cancelled:false, simId:-1, db:null, history:[] };
+const state = { rows:[], sent:0, failed:0, cursor:0, running:false, paused:false, cancelled:false, simId:-1, db:null, history:[], startedAt:0 };
 const app = $('#app');
 app.innerHTML = `
 <header class="topbar" id="homeBar"><b class="bar-title">واصل</b><div class="bar-actions"><button id="historyOpen" class="icon-btn" title="سجل الرسائل"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h12M8 12h12M8 19h12M3 5h.01M3 12h.01M3 19h.01"/></svg></button><button id="settingsOpen" class="icon-btn" title="الإعدادات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.2.9-1.2 2.1-1.4-.6a8 8 0 0 1-1.6.9l-.2 1.5h-2.4l-.2-1.5a8 8 0 0 1-1.6-.9l-1.4.6-1.2-2.1 1.2-.9a7 7 0 0 1 0-1.9l-1.2-.9 1.2-2.1 1.4.6a8 8 0 0 1 1.6-.9l.2-1.5h2.4l.2 1.5a8 8 0 0 1 1.6.9l1.4-.6 1.2 2.1-1.2.9a7 7 0 0 1 0 1.8Z"/></svg></button></div></header>
@@ -138,7 +138,7 @@ function update(){
  $('#percent').textContent=pct+'%';$('#bar').style.width=pct+'%';$('#progressCount').textContent=done+' من '+total;$('#shown').textContent=total+' رسالة';
  $('#start').disabled=!total||state.running||state.paused||state.cursor>=total;
  $('#pause').disabled=!state.running;$('#resume').disabled=!state.paused;$('#cancel').disabled=!state.running&&!state.paused;
- $('#progressState').textContent=state.running?'جارٍ الإرسال':state.paused?'متوقف مؤقتاً':state.cursor>=total&&total?'اكتمل':'جاهز';
+ $('#progressState').textContent=state.running?'جارٍ الإرسال'+(state.startedAt?' • '+new Date(state.startedAt).toLocaleTimeString('en-GB'):''):state.paused?'متوقف مؤقتاً':state.cursor>=total&&total?'اكتمل':'جاهز';
  renderRows();
 }
 function renderRows(){
@@ -183,7 +183,7 @@ $('#start').onclick=async()=>{
  try{
   await BulkSms.requestSmsPermission();
   await BackgroundSms.startBackgroundQueue({rows:state.rows.map(r=>({phone:r.phone,message:r.message})),subscriptionId:state.simId,delayMs:Number($('#delay').value)});
-  state.running=true;state.paused=false;state.cancelled=false;notify('بدأ الإرسال في الخلفية. سيستمر عند تصغير التطبيق.');update();
+  state.running=true;state.paused=false;state.cancelled=false;state.startedAt=Date.now();notify('بدأ الإرسال في الخلفية. سيستمر عند تصغير التطبيق.');update();
  }catch(e){state.running=false;notify(e.message||'تعذر بدء الإرسال.',true);update();}
 };
 $('#pause').onclick=async()=>{await BackgroundSms.pauseBackgroundQueue();state.paused=true;state.running=false;notify('تم إيقاف الإرسال مؤقتاً.');update();};
@@ -212,5 +212,11 @@ $('#settingsOpen').onclick=()=>$('#settingsModal').classList.remove('hidden');
 $('#settingsClose').onclick=()=>$('#settingsModal').classList.add('hidden');
 $('#settingsModal').addEventListener('click',e=>{if(e.target.id==='settingsModal')$('#settingsModal').classList.add('hidden');});
 window.addEventListener('beforeunload',e=>{if(state.running){e.preventDefault();e.returnValue='';}});
+async function refreshBackgroundStatus(){
+ if(!Capacitor.isNativePlatform())return;
+ try{const r=await BackgroundSms.getQueueStatus();if(r.total>0){state.sent=r.sent||0;state.failed=r.failed||0;state.cursor=state.sent+state.failed;state.paused=!!r.paused;state.cancelled=!!r.cancelled;state.running=!r.finished&&!state.paused&&!state.cancelled;state.startedAt=r.startedAt||state.startedAt;update();}}
+ catch(e){console.warn('Queue status',e);}
+}
+setInterval(refreshBackgroundStatus,1200);
 async function bootstrap(){await initDb();await refreshSims();update();}
 bootstrap().catch(e=>notify('تعذر تهيئة التطبيق: '+e.message,true));
