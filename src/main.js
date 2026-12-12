@@ -87,11 +87,12 @@ async function saveRows(){
  if(!state.db)return;
  for(const r of state.rows){
   const result=await state.db.run('INSERT INTO messages(name,phone,message,status,created_at) VALUES(?,?,?,?,?)',[r.name||'',r.phone,r.message,r.status,r.createdAt||Date.now()]);
-  r.dbId=result?.changes?.lastId||result?.lastId||null;
+  const idRow=await state.db.query('SELECT last_insert_rowid() AS id'); r.dbId=idRow.values?.[0]?.[0]||result?.changes?.lastId||result?.lastId||null;
  }
  await state.db.run('INSERT INTO campaigns(total,sent,failed,created_at) VALUES(?,?,?,?)',[state.rows.length,0,0,Date.now()]);
 }
 async function loadExcel(file){
+ sqlDb=null;
  const ext=file.name.toLowerCase().split('.').pop();
  if(ext==='csv') pendingRaw=parseCsv(await file.text());
  else{
@@ -192,7 +193,7 @@ async function loadHistory(){
 function renderHistory(){
  const q=norm($('#historySearch').value).toLowerCase(),date=$('#historyDate').value,status=$('#historyStatus').value,body=$('#historyRows');body.innerHTML='';
  const rows=state.history.filter(r=>{
-  const day=r[5]?new Date(Number(r[5])).toISOString().slice(0,10):'';
+  const day=r[5]?(()=>{const d=new Date(Number(r[5]));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})():'';
   return (!q||String(r[1]||'').toLowerCase().includes(q)||String(r[2]||'').toLowerCase().includes(q))&&(!date||date===day)&&(!status||r[4]===status);
  });
  if(!rows.length){body.innerHTML='<tr><td colspan="5" class="empty">لا توجد نتائج</td></tr>';return;}
