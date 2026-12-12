@@ -26,8 +26,8 @@ app.innerHTML = `
   <div class="progress-label"><b id="progressCount">0 من 0</b><strong id="percent">0%</strong></div><div class="progress"><span id="bar"></span></div>
   <div class="actions"><button id="start" class="btn primary" disabled>بدء الإرسال</button><button id="pause" class="btn light" disabled>إيقاف</button><button id="resume" class="btn light" disabled>استكمال</button><button id="cancel" class="btn danger" disabled>إلغاء</button></div><div id="notice" class="notice"></div>
  </section>
- <section class="panel"><div class="section-head"><h2>الرسائل</h2><span id="shown">0</span></div><div class="search-wrap"><input id="search" placeholder="بحث بالاسم أو الرقم أو الرسالة"/></div>
-  <div class="table-wrap"><table><thead><tr><th>الاسم</th><th>رقم الهاتف</th><th>الرسالة</th><th>الحالة</th></tr></thead><tbody id="rows"><tr><td colspan="4" class="empty">لا توجد رسائل</td></tr></tbody></table></div>
+ <section class="panel"><div class="section-head"><h2>الرسائل</h2><span id="shown">0</span></div><div class="search-wrap"><input id="search" placeholder="بحث بالرقم أو الرسالة أو الرسالة"/></div>
+  <div class="table-wrap"><table><thead><tr><th>رقم الهاتف</th><th>الرسالة</th><th>الحالة</th></tr></thead><tbody id="rows"><tr><td colspan="3" class="empty">لا توجد رسائل</td></tr></tbody></table></div>
  </section>
 </main>
 <section id="historyPage" class="hidden"><header class="topbar history-bar"><button id="historyBack" class="icon-btn"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b class="bar-title">سجل الرسائل</b><span></span></header><main><section class="panel">
@@ -142,7 +142,7 @@ function renderRows(){
  const q=norm($('#search').value).toLowerCase(),body=$('#rows');body.innerHTML='';
  const rows=state.rows.filter(r=>[r.name,r.phone,r.message].some(v=>norm(v).toLowerCase().includes(q))).slice(0,300);
  if(!rows.length){body.innerHTML='<tr><td colspan="4" class="empty">لا توجد رسائل</td></tr>';return;}
- rows.forEach(r=>{const tr=document.createElement('tr');[r.name||'—',r.phone,r.message,r.status==='sent'?'تم الإرسال':r.status==='failed'?'فشل':'بانتظار'].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3)td.className='state-'+r.status;tr.append(td)});body.append(tr);});
+ rows.forEach(r=>{const tr=document.createElement('tr');[r.phone,r.message,r.status==='sent'?'تم الإرسال':r.status==='failed'?'فشل':'بانتظار'].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3)td.className='state-'+r.status;tr.append(td)});body.append(tr);});
 }
 $('#search').oninput=renderRows;
 async function refreshSims(){
