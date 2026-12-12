@@ -102,3 +102,22 @@ if 'QueueService' not in s:
  s=s.replace('</application>','    <service android:name=".SmsBackgroundPlugin$QueueService" android:exported="false" android:foregroundServiceType="dataSync" />\n    <receiver android:name=".SmsBackgroundPlugin$SentReceiver" android:exported="false" />\n</application>')
 open(p,'w').write(s)
 PY
+
+# Install the Wasel SMS launcher icon in all Android density buckets.
+mkdir -p scripts/android-src android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi
+for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+  cp scripts/android-src/wasel-launcher.png "android/app/src/main/res/mipmap-${density}/ic_launcher.png"
+  cp scripts/android-src/wasel-launcher.png "android/app/src/main/res/mipmap-${density}/ic_launcher_round.png"
+done
+python3 - <<'PY'
+p='android/app/src/main/AndroidManifest.xml'
+s=open(p).read()
+s=s.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher"')
+s=s.replace('android:roundIcon="@mipmap/ic_launcher_round"', 'android:roundIcon="@mipmap/ic_launcher_round"')
+# Force the custom raster launcher assets instead of template adaptive icons.
+import os
+os.makedirs('android/app/src/main/res/mipmap-anydpi-v26', exist_ok=True)
+for n in ('ic_launcher.xml','ic_launcher_round.xml'):
+ f='android/app/src/main/res/mipmap-anydpi-v26/'+n
+ if os.path.exists(f): os.remove(f)
+PY
