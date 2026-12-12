@@ -17,9 +17,20 @@ import java.util.*;
 
 @CapacitorPlugin(name = "BulkSms", permissions = {
  @Permission(alias = "sms", strings = { Manifest.permission.SEND_SMS }),
- @Permission(alias = "phone", strings = { Manifest.permission.READ_PHONE_STATE })
+ @Permission(alias = "phone", strings = { Manifest.permission.READ_PHONE_STATE }),
+ @Permission(alias = "storage", strings = { Manifest.permission.READ_EXTERNAL_STORAGE })
 })
 public class BulkSmsPlugin extends Plugin {
+ @PluginMethod public void requestStoragePermission(PluginCall call) {
+  // Android 10+ uses scoped storage and the system document picker; no broad storage permission is needed.
+  if (android.os.Build.VERSION.SDK_INT > 28) { call.resolve(); return; }
+  if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) { call.resolve(); return; }
+  requestPermissionForAlias("storage", call, "storagePermissionCallback");
+ }
+ @PermissionCallback private void storagePermissionCallback(PluginCall call) {
+  if (getPermissionState("storage") == PermissionState.GRANTED) call.resolve();
+  else call.reject("يلزم السماح بالوصول إلى الملفات على الجهاز لاستيراد Excel وCSV وقاعدة البيانات.");
+ }
  @PluginMethod public void requestSmsPermission(PluginCall call) {
   if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) { call.resolve(); return; }
   requestPermissionForAlias("sms", call, "permissionCallback");
@@ -81,7 +92,7 @@ python3 - <<'PY'
 p='android/app/src/main/AndroidManifest.xml'
 s=open(p).read()
 needle='<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
-perms='\n    <uses-permission android:name="android.permission.SEND_SMS" />\n    <uses-permission android:name="android.permission.READ_PHONE_STATE" />'
+perms='\n    <uses-permission android:name="android.permission.SEND_SMS" />\n    <uses-permission android:name="android.permission.READ_PHONE_STATE" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="28" />'
 if 'android.permission.SEND_SMS' not in s: s=s.replace(needle,needle+perms)
 open(p,'w').write(s)
 PY
