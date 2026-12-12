@@ -204,8 +204,16 @@ function renderHistory(){
   const phone=String(r.phone||r[0]||''),message=String(r.message||r[1]||'');
   return (!q||phone.toLowerCase().includes(q)||message.toLowerCase().includes(q))&&(!from||day>=from)&&(!to||day<=to);
  });
- if(!rows.length){body.innerHTML='<tr><td colspan="3" class="empty">لا توجد رسائل مرسلة</td></tr>';return;}
- rows.forEach(r=>{const stamp=Number(r.sent_at||r.sentAt||r[2]||0),dt=stamp?new Date(stamp).toLocaleString('en-GB'):'';const phone=r.phone||r[0]||'',message=r.message||r[1]||'';const tr=document.createElement('tr');[dt,phone,message].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});body.append(tr);});
+ if(!rows.length){body.innerHTML='<tr><td colspan="4" class="empty">لا توجد رسائل مرسلة</td></tr>';return;}
+ rows.forEach(r=>{
+  const stamp=Number(r.sent_at||r.sentAt||r[2]||0),date=stamp?new Date(stamp):null;
+  const dateText=date?date.toLocaleDateString('en-GB'):'';
+  const timeText=date?date.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
+  const phone=r.phone||r[0]||'',message=r.message||r[1]||'';
+  const tr=document.createElement('tr');tr.className='history-row';
+  [dateText,timeText,phone,message].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;td.className=['history-date','history-time','history-phone','history-message'][i];tr.append(td);});
+  body.append(tr);
+ });
 }
 $('#historyOpen').onclick=async()=>{$('#homePage').classList.add('hidden');$('#homeBar').classList.add('hidden');$('#historyPage').classList.remove('hidden');await loadHistory();};
 $('#historyBack').onclick=()=>{$('#historyPage').classList.add('hidden');$('#homePage').classList.remove('hidden');$('#homeBar').classList.remove('hidden');};
