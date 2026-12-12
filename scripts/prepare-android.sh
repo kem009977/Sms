@@ -92,8 +92,10 @@ python3 - <<'PY'
 p='android/app/src/main/AndroidManifest.xml'
 s=open(p).read()
 needle='<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
-perms='\n    <uses-permission android:name="android.permission.SEND_SMS" />\n    <uses-permission android:name="android.permission.READ_PHONE_STATE" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="28" />'
+perms='\n    <uses-permission android:name="android.permission.SEND_SMS" />\n    <uses-permission android:name="android.permission.READ_PHONE_STATE" />'
 if 'android.permission.SEND_SMS' not in s: s=s.replace(needle,needle+perms)
+storage_perm='    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="28" />'
+if 'android.permission.READ_EXTERNAL_STORAGE' not in s: s=s.replace(needle,needle+'\n'+storage_perm)
 open(p,'w').write(s)
 PY
 
