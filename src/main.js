@@ -24,7 +24,7 @@ app.innerHTML = `
  <div class="section-head"><div><span class="eyebrow">الخطوة الأولى</span><h2>استيراد بيانات العملاء</h2></div><span class="step">01</span></div>
  <p class="muted">يدعم Excel وملفات قواعد بيانات SQLite. يجب أن يحتوي كل سجل على رقم هاتف ورسالة خاصة به.</p>
  <div class="import-grid">
-  <label class="upload" for="excel"><span class="file-icon green-bg">XLS</span><b>ملف Excel</b><small>.xlsx أو .xls أو .csv</small><em>اختيار الملف</em><input id="excel" type="file" accept=".xlsx,.xls,.csv" /></label>
+  <label class="upload" for="excel"><span class="file-icon green-bg">XLS</span><b>ملف Excel</b><small>Excel 97–2003 (.xls) وExcel (.xlsx) وCSV</small><em>اختيار الملف</em><input id="excel" type="file" accept=".xlsx,.xls,.csv" /></label>
   <label class="upload" for="database"><span class="file-icon blue-bg">DB</span><b>قاعدة SQLite</b><small>.db أو .sqlite أو .sqlite3</small><em>اختيار الملف</em><input id="database" type="file" accept=".db,.sqlite,.sqlite3" /></label>
  </div>
  <div id="dbTables" class="db-tables hidden"></div>
@@ -82,7 +82,14 @@ async function initDb(){
  try { const ret=await sqlite.checkConnectionsConsistency(); const conn=await sqlite.createConnection('wasel',false,'no-encryption',1,false); await conn.open(); await conn.execute('CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT,phone TEXT NOT NULL,message TEXT NOT NULL,status TEXT DEFAULT "pending")'); await conn.execute('CREATE TABLE IF NOT EXISTS campaigns(id INTEGER PRIMARY KEY AUTOINCREMENT,total INTEGER,sent INTEGER,failed INTEGER,created_at INTEGER)'); state.db=conn; } catch(e){ console.warn('SQLite init',e); }
 }
 async function loadExcel(file){
- const data=await file.arrayBuffer(); const wb=XLSX.read(data,{type:'array'}); const sheet=wb.Sheets[wb.SheetNames[0]]; const raw=XLSX.utils.sheet_to_json(sheet,{defval:''}); const rows=cleanRows(raw);
+ const data=await file.arrayBuffer();
+ // SheetJS detects the legacy BIFF formats used by Excel 97–2003 (.xls)
+ // as well as modern OOXML workbooks (.xlsx) from the file bytes.
+ const wb=XLSX.read(data,{type:'array',cellDates:false,dense:false,WTF:false});
+ if(!wb.SheetNames?.length) throw new Error('ملف Excel لا يحتوي على أوراق عمل.');
+ const sheet=wb.Sheets[wb.SheetNames[0]];
+ if(!sheet || !sheet['!ref']) throw new Error('ورقة Excel الأولى فارغة أو غير قابلة للقراءة.');
+ const raw=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false}); const rows=cleanRows(raw);
  if(!rows.length) throw new Error('لم نعثر على أعمدة رقم الهاتف والرسالة. تأكد من وجود صف عناوين.');
  state.rows=rows;state.sent=0;state.failed=0;state.cursor=0;state.paused=false; await saveRows();update();log('تم استيراد '+rows.length+' سجل من '+file.name,'success');
 }
