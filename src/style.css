@@ -1,2 +1,32 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
 :root{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#18233d;background:#f4f6fb;font-synthesis:none;text-rendering:optimizeLegibility}*{box-sizing:border-box}body{margin:0;min-width:320px}.topbar{height:66px;background:#111d38;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100% - 1000px)/2));box-shadow:0 5px 22px #101b3522}.bar-title{font-size:18px}.bar-actions{display:flex;gap:9px}.icon-btn{width:40px;height:40px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff12;color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .18s,transform .18s}.icon-btn:hover{background:#ffffff26;transform:translateY(-1px)}.icon-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.history-bar{justify-content:flex-start;gap:14px}.history-bar span{flex:1}main{max-width:1000px;margin:auto;padding:20px 16px}.panel{background:#fff;border:1px solid #e9edf5;border-radius:15px;padding:20px;margin-bottom:15px;box-shadow:0 4px 18px #1d31500a}.panel h2{font-size:16px;margin:0 0 16px}.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.section-head h2{margin:0}.import-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.upload{border:1px dashed #cbd5e7;border-radius:12px;padding:18px;display:flex;align-items:center;gap:12px;position:relative;cursor:pointer;min-height:75px}.upload:hover{border-color:#6485e8;background:#f9faff}.upload b{font-size:13px}.upload input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.file-icon{width:39px;height:39px;border-radius:11px;display:grid;place-items:center;font-size:11px;font-weight:700}.green-bg{background:#e6f8f0;color:#1aab76}.blue-bg{background:#eaf0ff;color:#5378dc}.fields-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.field label{display:block;font-size:11px;font-weight:700;margin:0 0 7px}.field select,.field input{width:100%;border:1px solid #e4e9f1;background:#fff;border-radius:9px;padding:10px;font:inherit;font-size:12px;color:#263451}.field small{display:block;color:#929db0;font-size:10px;margin-top:6px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.btn{border:0;border-radius:9px;padding:10px 16px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}.btn:disabled{opacity:.4;cursor:not-allowed}.primary{background:#4268d5;color:#fff}.light{background:#eff2f8;color:#596782}.danger{background:#fff0f0;color:#c74d59}.progress-label{display:flex;justify-content:space-between;font-size:12px;margin:6px 0}.progress-label strong{color:#4268d5}.progress{height:9px;background:#edf0f6;border-radius:20px;overflow:hidden}.progress span{display:block;width:0;height:100%;background:linear-gradient(90deg,#4268d5,#37b98b);border-radius:20px;transition:width .2s}.notice{margin-top:12px;padding:10px 12px;border-radius:9px;background:#f0f4ff;color:#5d75b4;font-size:11px;min-height:36px}.notice.error{background:#fff1f1;color:#c84d59}.search-wrap{border:1px solid #e5eaf2;border-radius:9px;padding:0 11px;margin-bottom:12px}.search-wrap input{border:0;outline:0;width:100%;padding:11px 0;font:inherit;font-size:12px;background:transparent}.table-wrap{overflow:auto;border:1px solid #edf0f5;border-radius:9px}table{width:100%;border-collapse:collapse;min-width:570px;text-align:right}th{background:#f7f9fc;color:#77839b;font-size:10px;font-weight:600}td,th{padding:10px 12px;border-bottom:1px solid #eff2f6;font-size:11px}td:nth-child(3),td:nth-child(4){max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.empty{text-align:center;color:#98a2b4;padding:24px}.state-sent{color:#18a678}.state-failed{color:#d95b65}.state-pending{color:#929db0}.history-filters{margin:10px 0 14px;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.history-filters .field{min-width:0}.history-filters input{direction:ltr;text-align:left}.consent{display:flex;align-items:flex-start;gap:9px;background:#f8f9fc;border-radius:9px;padding:12px;color:#6f7b91;font-size:11px;line-height:1.8;margin-top:15px}.consent input{margin-top:4px;accent-color:#4268d5}.modal{position:fixed;inset:0;background:#101b3577;display:grid;place-items:center;padding:18px;z-index:5}.hidden{display:none!important}.dialog{background:#fff;border-radius:15px;padding:20px;width:min(100%,420px);box-shadow:0 20px 60px #0d193544}.dialog .field{margin-top:14px}.dialog .section-head{margin-bottom:12px}.dialog .icon-btn{background:#eff2f8;color:#596782}@media(max-width:650px){.history-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.topbar{padding:0 14px}main{padding:14px 11px}.panel{padding:15px}.import-grid,.fields-grid{grid-template-columns:1fr}.history-filters{grid-template-columns:1fr}.upload{padding:13px}.bar-title{font-size:16px}}
+/* Compact, consistent controls and readable typography */
+:root{font-size:14px}
+.topbar{height:58px}
+.bar-title{font-size:17px;font-weight:700;letter-spacing:.1px}
+.icon-btn{width:38px;height:38px;border-radius:11px}
+.icon-btn svg{width:21px;height:21px;stroke-width:1.9}
+main{padding:14px 13px}
+.panel{padding:15px;margin-bottom:11px;border-radius:13px}
+.panel h2{font-size:15px;margin-bottom:12px;font-weight:700}
+.section-head{margin-bottom:12px}
+.field label{font-size:12px;margin-bottom:5px}
+.field select,.field input{padding:8px 9px;font-size:13px;min-height:38px}
+.search-wrap{margin-bottom:10px}
+.search-wrap input{padding:9px 0;font-size:13px}
+td,th{padding:8px 10px;font-size:12px;line-height:1.5}
+.btn{padding:9px 13px;font-size:13px}
+.history-filters{display:flex;flex-wrap:nowrap;align-items:end;justify-content:flex-start;gap:12px;margin:8px 0 12px}
+.history-filters .field{flex:0 1 auto;min-width:0}
+.history-filters .field label{white-space:nowrap}
+.history-filters input[type=date]{width:clamp(132px,42vw,165px);min-width:0;padding:7px 6px;font-family:Arial,sans-serif;font-size:13px;direction:ltr;text-align:left}
+.history-filters .field input{font-variant-numeric:tabular-nums}
+.history-filters .field label{font-size:12px}
+@media(max-width:650px){
+ main{padding:11px 9px}
+ .panel{padding:12px}
+ .history-filters{display:flex;flex-direction:row;gap:8px}
+ .history-filters .field{flex:0 1 auto;width:auto}
+ .history-filters input[type=date]{width:clamp(128px,43vw,158px);font-size:12px}
+ .bar-title{font-size:16px}
+}
