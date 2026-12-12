@@ -49,3 +49,38 @@ td,th{padding:8px 10px;font-size:12px;line-height:1.5}
 #historyPage .history-time,
 #historyPage .history-phone{width:1%;white-space:nowrap;font-variant-numeric:tabular-nums}
 #historyPage .history-message{width:auto;min-width:180px;white-space:normal;overflow-wrap:anywhere;line-height:1.65}
+
+
+/* History filters occupy one full-width row; both date fields share the available width. */
+#historyPage .history-filter-panel{padding:12px;margin-bottom:10px}
+#historyPage .history-filter-panel .search-wrap{margin-bottom:10px}
+#historyPage .history-filter-row{display:flex;align-items:flex-end;gap:10px;width:100%}
+#historyPage .history-filter-row .field{flex:1 1 0;min-width:0}
+#historyPage .history-filter-row .field input[type=date]{width:100%;min-width:0;max-width:none;height:39px;padding:6px 8px;font-family:Arial,sans-serif;font-size:13px;direction:ltr;text-align:left}
+#historyPage .history-print{flex:0 0 auto;height:39px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 11px}
+#historyPage .history-print svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#historyPage .history-table-panel{padding:0;overflow:hidden}
+#historyPage .history-table-panel .table-wrap{width:100%;overflow-x:auto;border:0;border-radius:0}
+#historyPage .history-table-panel table{width:100%;min-width:570px;border:0}
+@media(max-width:650px){
+ #historyPage .history-filter-row{gap:7px}
+ #historyPage .history-filter-row .field{flex:1 1 0}
+ #historyPage .history-filter-row .field input[type=date]{font-size:12px;padding:5px 3px}
+ #historyPage .history-print{padding:0 8px}
+}
+@media print{
+ @page{margin:12mm;size:auto}
+ body *{visibility:hidden!important}
+ #historyPage,#historyPage *{visibility:visible!important}
+ #historyPage{display:block!important;position:absolute!important;inset:0!important;width:100%!important;background:#fff!important}
+ #historyPage .history-bar button,#historyPage .history-filter-panel{display:none!important}
+ #historyPage .history-bar{height:auto;background:#fff;color:#111;box-shadow:none;padding:0 0 12px}
+ #historyPage .history-bar .bar-title{color:#111;font-size:18px}
+ #historyPage main{max-width:none;padding:0;margin:0}
+ #historyPage .history-table-panel{border:0;box-shadow:none;margin:0;padding:0}
+ #historyPage .table-wrap{overflow:visible!important}
+ #historyPage table{min-width:0!important;width:100%!important}
+ #historyPage thead th,#historyPage tbody td{border:1px solid #ddd!important;color:#111!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #historyPage tbody tr:nth-child(even){background:#f2f4f7!important}
+ #historyPage .history-message{overflow-wrap:anywhere;white-space:normal}
+}
