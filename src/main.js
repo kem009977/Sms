@@ -16,7 +16,7 @@ app.innerHTML = `
 <main id="homePage">
  <section class="panel"><h2>استيراد البيانات</h2><div class="import-grid">
   <label class="upload" for="excel"><span class="file-icon green-bg">XLS</span><b>استيراد Excel / CSV</b><input id="excel" type="file" accept=".xlsx,.xls,.csv"/></label>
-  <label class="upload" for="database"><span class="file-icon blue-bg">DB</span><b>استيراد قاعدة بيانات</b><input id="database" type="file" accept=".db,.sqlite,.sqlite3"/></label>
+  <label class="upload" for="database"><span class="file-icon blue-bg">DB</span><b>استيراد قاعدة بيانات</b><input id="database" type="file" accept="*/*"/></label>
  </div></section>
  <section id="importConfig" class="panel hidden"><h2>تحديد البيانات</h2>
   <div id="tableChooser" class="field hidden"><label>الجدول</label><select id="tableSelect"></select></div>
@@ -114,6 +114,7 @@ async function loadExcel(file){
  notify('حدد أعمدة الاسم والهاتف والرسالة ثم اضغط استيراد.');
 }
 async function loadDatabase(file){
+ if(!/\\.(db|sqlite|sqlite3)$/i.test(file.name))throw new Error('اختر ملف قاعدة بيانات بصيغة DB أو SQLite.');
  const SQL=await initSqlJs({locateFile:()=>sqlWasmUrl});
  sqlDb=new SQL.Database(new Uint8Array(await file.arrayBuffer()));
  const result=sqlDb.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
@@ -124,25 +125,8 @@ async function loadDatabase(file){
 }
 $('#tableSelect').onchange=fillDbColumns;
 
-// Android 9 and earlier require the legacy read-storage runtime permission.
-// Ask only when the user chooses an import source, then reopen the native picker.
-if(Capacitor.isNativePlatform() && Capacitor.getPlatform()==='android'){
- ['excel','database'].forEach(id=>{
-  const input=$('#'+id);let storageGranted=false,permissionRequesting=false;
-  input.addEventListener('click',async e=>{
-   if(storageGranted||permissionRequesting)return;
-   e.preventDefault();e.stopImmediatePropagation();permissionRequesting=true;
-   try{
-    await BulkSms.requestStoragePermission();
-    storageGranted=true;
-    input.click();
-   }catch(err){
-    notify(err.message||'يرجى السماح بالوصول إلى الملفات لاستيراد البيانات.',true);
-   }finally{permissionRequesting=false;}
-  },true);
- });
-}
-
+// Open Android's system document picker directly. It uses the Storage Access Framework,
+// so users can browse available file-manager and cloud-storage providers without broad storage permission.
 $('#excel').onchange=async e=>{try{if(e.target.files[0])await loadExcel(e.target.files[0]);}catch(err){notify(err.message,true);}e.target.value='';};
 $('#database').onchange=async e=>{try{if(e.target.files[0])await loadDatabase(e.target.files[0]);}catch(err){notify(err.message,true);}e.target.value='';};
 $('#importData').onclick=async()=>{
