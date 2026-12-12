@@ -123,6 +123,26 @@ async function loadDatabase(file){
  notify('اختر الجدول والأعمدة ثم اضغط استيراد.');
 }
 $('#tableSelect').onchange=fillDbColumns;
+
+// Android 9 and earlier require the legacy read-storage runtime permission.
+// Ask only when the user chooses an import source, then reopen the native picker.
+if(Capacitor.isNativePlatform() && Capacitor.getPlatform()==='android'){
+ ['excel','database'].forEach(id=>{
+  const input=$('#'+id);let storageGranted=false,permissionRequesting=false;
+  input.addEventListener('click',async e=>{
+   if(storageGranted||permissionRequesting)return;
+   e.preventDefault();e.stopImmediatePropagation();permissionRequesting=true;
+   try{
+    await BulkSms.requestStoragePermission();
+    storageGranted=true;
+    input.click();
+   }catch(err){
+    notify(err.message||'يرجى السماح بالوصول إلى الملفات لاستيراد البيانات.',true);
+   }finally{permissionRequesting=false;}
+  },true);
+ });
+}
+
 $('#excel').onchange=async e=>{try{if(e.target.files[0])await loadExcel(e.target.files[0]);}catch(err){notify(err.message,true);}e.target.value='';};
 $('#database').onchange=async e=>{try{if(e.target.files[0])await loadDatabase(e.target.files[0]);}catch(err){notify(err.message,true);}e.target.value='';};
 $('#importData').onclick=async()=>{
