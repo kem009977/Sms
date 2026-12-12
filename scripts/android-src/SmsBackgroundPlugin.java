@@ -39,6 +39,10 @@ public class SmsBackgroundPlugin extends Plugin {
  @PluginMethod public void resumeBackgroundQueue(PluginCall c){command("RESUME");c.resolve();}
  @PluginMethod public void cancelBackgroundQueue(PluginCall c){command("CANCEL");c.resolve();}
  private void command(String a){Intent i=new Intent(getContext(),QueueService.class);i.setAction(a);if(Build.VERSION.SDK_INT>=26)getContext().startForegroundService(i);else getContext().startService(i);}
+ @PluginMethod public void getQueueStatus(PluginCall c){
+  android.content.SharedPreferences p=getContext().getSharedPreferences("wasel_sms_bg",0);JSObject o=new JSObject();
+  o.put("sent",p.getInt("sent",0));o.put("failed",p.getInt("failed",0));o.put("total",p.getInt("total",0));o.put("paused",p.getBoolean("paused",false));o.put("cancelled",p.getBoolean("cancel",false));o.put("finished",p.getBoolean("finished",false));o.put("startedAt",p.getLong("startedAt",0));c.resolve(o);
+ }
  @PluginMethod public void getSentHistory(PluginCall c){
   JSArray a=new JSArray();Cursor cur=new HistoryDb(getContext()).getReadableDatabase().rawQuery("SELECT phone,message,sent_at FROM sent_messages ORDER BY sent_at DESC",null);
   while(cur.moveToNext()){JSObject o=new JSObject();o.put("phone",cur.getString(0));o.put("message",cur.getString(1));o.put("sent_at",cur.getLong(2));a.put(o);}cur.close();JSObject out=new JSObject();out.put("rows",a);c.resolve(out);
@@ -61,14 +65,14 @@ public class SmsBackgroundPlugin extends Plugin {
    if("PAUSE".equals(a)){prefs().edit().putBoolean("paused",true).apply();status("متوقف مؤقتاً");return START_STICKY;}
    if("RESUME".equals(a)){prefs().edit().putBoolean("paused",false).apply();return START_STICKY;}
    if("CANCEL".equals(a)){prefs().edit().putBoolean("cancel",true).apply();return START_STICKY;}
-   if("START".equals(a)){prefs().edit().putBoolean("paused",false).putBoolean("cancel",false).apply();startForeground(77,notification("جارٍ بدء الإرسال"));String data=i.getStringExtra("rows");int sim=i.getIntExtra("sim",-1),delay=i.getIntExtra("delay",500);new Thread(()->sendQueue(data,sim,delay)).start();}
+   if("START".equals(a)){prefs().edit().putBoolean("paused",false).putBoolean("cancel",false).putBoolean("finished",false).putInt("sent",0).putInt("failed",0).putInt("total",0).putLong("startedAt",System.currentTimeMillis()).apply();startForeground(77,notification("جارٍ بدء الإرسال"));String data=i.getStringExtra("rows");int sim=i.getIntExtra("sim",-1),delay=i.getIntExtra("delay",500);new Thread(()->sendQueue(data,sim,delay)).start();}
    return START_STICKY;
   }
   android.content.SharedPreferences prefs(){return getSharedPreferences(PREF,0);}
   Notification notification(String t){return new NotificationCompat.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.sym_action_email).setContentTitle("واصل SMS").setContentText(t).setOngoing(true).setOnlyAlertOnce(true).build();}
   void status(String s){String time=new java.text.SimpleDateFormat("HH:mm:ss",Locale.ENGLISH).format(new Date());((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(77,notification(s+" | "+sent+" sent | "+Math.max(0,total-sent-failed)+" remaining | "+time));}
   void sendQueue(String json,int sim,int delay){
-   try{JSONArray rows=new JSONArray(json);total=rows.length();SmsManager sm=sim>=0&&Build.VERSION.SDK_INT>=22?SmsManager.getSmsManagerForSubscriptionId(sim):SmsManager.getDefault();
+   try{JSONArray rows=new JSONArray(json);total=rows.length();prefs().edit().putInt("total",total).apply();SmsManager sm=sim>=0&&Build.VERSION.SDK_INT>=22?SmsManager.getSmsManagerForSubscriptionId(sim):SmsManager.getDefault();
     for(int n=0;n<rows.length();n++){
      while(prefs().getBoolean("paused",false)&&!prefs().getBoolean("cancel",false)){status("متوقف مؤقتاً");Thread.sleep(600);}
      if(prefs().getBoolean("cancel",false))break;
@@ -76,11 +80,11 @@ public class SmsBackgroundPlugin extends Plugin {
      SentReceiver.phone=p;SentReceiver.message=m;SentReceiver.count=0;SentReceiver.total=parts.size();SentReceiver.ok=new AtomicBoolean(true);SentReceiver.latch=new CountDownLatch(parts.size());ArrayList<PendingIntent> intents=new ArrayList<>();
      for(int k=0;k<parts.size();k++){Intent si=new Intent(this,SentReceiver.class);int fl=PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_IMMUTABLE:0);intents.add(PendingIntent.getBroadcast(this,n*1000+k+1,si,fl));}
      if(parts.size()==1)sm.sendTextMessage(p,null,m,intents.get(0),null);else sm.sendMultipartTextMessage(p,null,parts,intents,null);
-     boolean completed=SentReceiver.latch.await(120,TimeUnit.SECONDS);if(completed&&SentReceiver.ok.get())sent++;else failed++;status("جارٍ الإرسال");if(delay>0&&n+1<rows.length())Thread.sleep(delay);
+     boolean completed=SentReceiver.latch.await(120,TimeUnit.SECONDS);if(completed&&SentReceiver.ok.get())sent++;else failed++;prefs().edit().putInt("sent",sent).putInt("failed",failed).apply();status("جارٍ الإرسال");if(delay>0&&n+1<rows.length())Thread.sleep(delay);
     }
     status("انتهى الإرسال");
    }catch(Exception e){status("تعذر الإرسال: "+e.getMessage());}
-   finally{stopForeground(false);stopSelf();}
+   finally{prefs().edit().putBoolean("finished",true).apply();stopForeground(true);stopSelf();}
   }
   public IBinder onBind(Intent i){return null;}
  }
