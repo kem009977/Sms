@@ -113,10 +113,24 @@ async function loadExcel(file){
  $('#tableChooser').classList.add('hidden'); setupColumns(Object.keys(pendingRaw[0]));
  notify('حدد أعمدة الاسم والهاتف والرسالة ثم اضغط استيراد.');
 }
+function readFileAsArrayBuffer(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(reader.result);
+  reader.onerror=()=>reject(new Error('تعذرت قراءة الملف. جرّب فتحه من تطبيق مدير الملفات.'));
+  reader.onabort=()=>reject(new Error('تم إلغاء قراءة الملف.'));
+  reader.readAsArrayBuffer(file);
+ });
+}
 async function loadDatabase(file){
- if(!/\\.(db|sqlite|sqlite3)$/i.test(file.name))throw new Error('اختر ملف قاعدة بيانات بصيغة DB أو SQLite.');
+ const buffer=await readFileAsArrayBuffer(file);
+ const bytes=new Uint8Array(buffer);
+ const sqliteHeader='SQLite format 3\\0';
+ const header=String.fromCharCode(...bytes.slice(0,16));
+ if(header!==sqliteHeader)throw new Error('الملف المحدد ليس قاعدة SQLite صالحة أو تعذرت قراءة محتواه. اختر ملف DB أصلياً.');
  const SQL=await initSqlJs({locateFile:()=>sqlWasmUrl});
- sqlDb=new SQL.Database(new Uint8Array(await file.arrayBuffer()));
+ try{sqlDb=new SQL.Database(bytes);}
+ catch(e){throw new Error('تعذر فتح قاعدة البيانات. قد يكون الملف تالفاً أو مشفراً.');}
  const result=sqlDb.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
  if(!result[0]?.values.length)throw new Error('قاعدة البيانات لا تحتوي على جداول.');
  $('#tableSelect').innerHTML=result[0].values.map(x=>'<option value="'+escapeHtml(x[0])+'">'+escapeHtml(x[0])+'</option>').join('');
