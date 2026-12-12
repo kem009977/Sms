@@ -18,7 +18,8 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @CapacitorPlugin(name="SmsBackground", permissions={
- @Permission(alias="smsbg", strings={Manifest.permission.SEND_SMS}),\n @Permission(alias="notifications", strings={Manifest.permission.POST_NOTIFICATIONS})
+ @Permission(alias="smsbg", strings={Manifest.permission.SEND_SMS}),
+ @Permission(alias="notifications", strings={Manifest.permission.POST_NOTIFICATIONS})
 })
 public class SmsBackgroundPlugin extends Plugin {
  @PluginMethod public void startBackgroundQueue(PluginCall c){
