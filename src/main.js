@@ -66,8 +66,7 @@ function fillDbColumns(){
  setupColumns(names);
 }
 function parseCsv(text){
- const lines=text.replace(/^\uFEFF/,'').split(/\r?
-/).filter(Boolean);
+ const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean);
  if(!lines.length) return [];
  const delimiter=(lines[0].match(/;/g)||[]).length>(lines[0].match(/,/g)||[]).length?';':',';
  const parse=line=>{const out=[];let v='',quoted=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&line[i+1]==='"'&&quoted){v+='"';i++;}else if(c==='"')quoted=!quoted;else if(c===delimiter&&!quoted){out.push(v);v='';}else v+=c;}out.push(v);return out;};
