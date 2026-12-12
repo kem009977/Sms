@@ -42,6 +42,7 @@ app.innerHTML = `
  <div class="consent"><input id="consent" type="checkbox"/><label for="consent">أؤكد أن الرسائل معاملات مرتبطة بمشتريات فعلية وأن العملاء وافقوا على استلامها.</label></div>
  </div></div>`;
 
+const today=todayLocal(); $('#historyFrom').value=today; $('#historyTo').value=today;
 const norm = v => String(v ?? '').trim();
 const escapeHtml = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const notify = (msg,error=false) => { $('#notice').textContent=msg; $('#notice').className='notice'+(error?' error':''); };
@@ -193,7 +194,6 @@ async function loadHistory(){
  try{const r=await BackgroundSms.getSentHistory();state.history=r.rows||[];renderHistory();}
  catch(e){$('#historyRows').innerHTML='<tr><td colspan="3" class="empty">تعذر قراءة السجل.</td></tr>';}
 }
-const today=todayLocal(); $('#historyFrom').value=today; $('#historyTo').value=today;
 function renderHistory(){
  const q=norm($('#historySearch').value).toLowerCase(),from=$('#historyFrom').value,to=$('#historyTo').value,body=$('#historyRows');body.innerHTML='';
  const rows=state.history.filter(r=>{
