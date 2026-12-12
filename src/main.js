@@ -18,7 +18,7 @@ app.innerHTML = `
  </div></section>
  <section id="importConfig" class="panel hidden"><h2>تحديد البيانات</h2>
   <div id="tableChooser" class="field hidden"><label>الجدول</label><select id="tableSelect"></select></div>
-  <div class="fields-grid"><div class="field"><label>عمود الاسم (اختياري)</label><select id="nameSelect"></select></div><div class="field"><label>عمود رقم الهاتف</label><select id="phoneSelect"></select></div><div class="field"><label>عمود الرسالة</label><select id="messageSelect"></select></div></div>
+  <div class="fields-grid"><div class="field"><label>عمود رقم الهاتف</label><select id="phoneSelect"></select></div><div class="field"><label>عمود الرسالة</label><select id="messageSelect"></select></div></div>
   <div class="actions"><button id="importData" class="btn primary">استيراد السجلات</button><button id="cancelImport" class="btn light">إلغاء</button></div>
  </section>
  <section class="panel"><div class="section-head"><h2>الإرسال</h2><span id="progressState">جاهز</span></div>
@@ -31,8 +31,8 @@ app.innerHTML = `
 </main>
 <section id="historyPage" class="hidden"><header class="topbar history-bar"><button id="historyBack" class="icon-btn">‹</button><b class="bar-title">سجل الرسائل</b><span></span></header><main><section class="panel">
  <div class="search-wrap"><input id="historySearch" placeholder="بحث بالاسم أو الرقم"/></div>
- <div class="fields-grid history-filters"><div class="field"><label>التاريخ</label><input id="historyDate" type="date"/></div><div class="field"><label>حالة الإرسال</label><select id="historyStatus"><option value="">الكل</option><option value="sent">تم الإرسال</option><option value="failed">لم يتم الإرسال</option><option value="pending">بانتظار الإرسال</option></select></div></div>
- <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الاسم</th><th>الرقم</th><th>الرسالة</th><th>الحالة</th></tr></thead><tbody id="historyRows"><tr><td colspan="5" class="empty">لا يوجد سجل</td></tr></tbody></table></div>
+ <div class="fields-grid history-filters"><div class="field"><label>من تاريخ</label><input id="historyFrom" type="date"/></div><div class="field"><label>إلى تاريخ</label><input id="historyTo" type="date"/></div></div>
+ <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الرقم</th><th>الرسالة</th></tr></thead><tbody id="historyRows"><tr><td colspan="5" class="empty">لا يوجد سجل</td></tr></tbody></table></div>
  </section></main></section>
 <div id="settingsModal" class="modal hidden"><div class="dialog"><div class="section-head"><h2>الإعدادات</h2><button id="settingsClose" class="icon-btn">×</button></div>
  <div class="field"><label>شريحة الاتصال</label><select id="sim"><option value="-1">الشريحة الافتراضية</option></select><small id="simNote"></small></div>
@@ -120,7 +120,7 @@ $('#excel').onchange=async e=>{try{if(e.target.files[0])await loadExcel(e.target
 $('#database').onchange=async e=>{try{if(e.target.files[0])await loadDatabase(e.target.files[0]);}catch(err){notify(err.message,true);}e.target.value='';};
 $('#importData').onclick=async()=>{
  try{
-  const phoneCol=$('#phoneSelect').value,msgCol=$('#messageSelect').value,nameCol=$('#nameSelect').value;
+  const phoneCol=$('#phoneSelect').value,msgCol=$('#messageSelect').value,nameCol='';
   let raw=pendingRaw;
   if(sqlDb){const table=$('#tableSelect').value;const result=sqlDb.exec('SELECT * FROM "'+table.replace(/"/g,'""')+'"');if(!result.length)throw new Error('الجدول فارغ.');raw=result[0].values.map(row=>Object.fromEntries(result[0].columns.map((c,i)=>[c,row[i]])));}
   state.rows=raw.map(x=>({name:nameCol?norm(x[nameCol]):'',phone:norm(x[phoneCol]),message:norm(x[msgCol]),status:'pending',createdAt:Date.now()})).filter(x=>x.phone&&x.message);
@@ -178,12 +178,15 @@ async function runQueue(){
 $('#start').onclick=async()=>{
  if(!$('#consent').checked){notify('يرجى تأكيد موافقة العملاء من الإعدادات.',true);return;}
  if(!state.rows.length)return;
- try{await BulkSms.requestSmsPermission();state.running=true;state.paused=false;state.cancelled=false;notify('بدأ الإرسال.');update();await runQueue();}
- catch(e){state.running=false;notify(e.message||'تعذر بدء الإرسال.',true);update();}
+ try{
+  await BulkSms.requestSmsPermission();
+  await BulkSms.startBackgroundQueue({rows:state.rows.map(r=>({phone:r.phone,message:r.message})),subscriptionId:state.simId,delayMs:Number($('#delay').value)});
+  state.running=true;state.paused=false;state.cancelled=false;notify('بدأ الإرسال في الخلفية. سيستمر عند تصغير التطبيق.');update();
+ }catch(e){state.running=false;notify(e.message||'تعذر بدء الإرسال.',true);update();}
 };
-$('#pause').onclick=()=>{state.paused=true;state.running=false;notify('جارٍ إيقاف الإرسال بعد الرسالة الحالية.');update();};
-$('#resume').onclick=async()=>{if(!$('#consent').checked){notify('يرجى تأكيد موافقة العملاء من الإعدادات.',true);return;}state.paused=false;state.running=true;update();await runQueue();};
-$('#cancel').onclick=()=>{state.cancelled=true;state.paused=false;state.running=false;notify('تم طلب إلغاء الحملة.');update();};
+$('#pause').onclick=async()=>{await BulkSms.pauseBackgroundQueue();state.paused=true;state.running=false;notify('تم إيقاف الإرسال مؤقتاً.');update();};
+$('#resume').onclick=async()=>{if(!$('#consent').checked){notify('يرجى تأكيد موافقة العملاء من الإعدادات.',true);return;}await BulkSms.resumeBackgroundQueue();state.paused=false;state.running=true;update();};
+$('#cancel').onclick=async()=>{await BulkSms.cancelBackgroundQueue();state.cancelled=true;state.paused=false;state.running=false;notify('تم إلغاء الحملة.');update();};
 
 async function loadHistory(){
  if(!state.db){$('#historyRows').innerHTML='<tr><td colspan="5" class="empty">سجل الرسائل متاح بعد فتح التطبيق على Android.</td></tr>';return;}
@@ -191,17 +194,18 @@ async function loadHistory(){
  catch(e){$('#historyRows').innerHTML='<tr><td colspan="5" class="empty">تعذر قراءة السجل.</td></tr>';}
 }
 function renderHistory(){
- const q=norm($('#historySearch').value).toLowerCase(),date=$('#historyDate').value,status=$('#historyStatus').value,body=$('#historyRows');body.innerHTML='';
+ const q=norm($('#historySearch').value).toLowerCase(),from=$('#historyFrom').value,to=$('#historyTo').value,body=$('#historyRows');body.innerHTML='';
  const rows=state.history.filter(r=>{
-  const day=r[5]?(()=>{const d=new Date(Number(r[5]));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})():'';
-  return (!q||String(r[1]||'').toLowerCase().includes(q)||String(r[2]||'').toLowerCase().includes(q))&&(!date||date===day)&&(!status||r[4]===status);
+  const stamp=Number(r.sent_at||r.sentAt||r[2]||0),day=stamp?(()=>{const d=new Date(stamp);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})():'';
+  const phone=String(r.phone||r[0]||''),message=String(r.message||r[1]||'');
+  return (!q||phone.toLowerCase().includes(q)||message.toLowerCase().includes(q))&&(!from||day>=from)&&(!to||day<=to);
  });
- if(!rows.length){body.innerHTML='<tr><td colspan="5" class="empty">لا توجد نتائج</td></tr>';return;}
- rows.forEach(r=>{const tr=document.createElement('tr');const dt=r[5]?new Date(Number(r[5])).toLocaleString('ar'):'';const st=r[4]==='sent'?'تم الإرسال':r[4]==='failed'?'لم يتم الإرسال':'بانتظار الإرسال';[dt,r[1]||'—',r[2],r[3],st].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===4)td.className='state-'+r[4];tr.append(td);});body.append(tr);});
+ if(!rows.length){body.innerHTML='<tr><td colspan="3" class="empty">لا توجد رسائل مرسلة</td></tr>';return;}
+ rows.forEach(r=>{const stamp=Number(r.sent_at||r.sentAt||r[2]||0),dt=stamp?new Date(stamp).toLocaleString('en-GB'):'';const phone=r.phone||r[0]||'',message=r.message||r[1]||'';const tr=document.createElement('tr');[dt,phone,message].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});body.append(tr);});
 }
 $('#historyOpen').onclick=async()=>{$('#homePage').classList.add('hidden');$('#homeBar').classList.add('hidden');$('#historyPage').classList.remove('hidden');await loadHistory();};
 $('#historyBack').onclick=()=>{$('#historyPage').classList.add('hidden');$('#homePage').classList.remove('hidden');$('#homeBar').classList.remove('hidden');};
-['historySearch','historyDate','historyStatus'].forEach(id=>$('#'+id).addEventListener('input',renderHistory));
+['historySearch','historyFrom','historyTo'].forEach(id=>$('#'+id).addEventListener('input',renderHistory));
 $('#settingsOpen').onclick=()=>$('#settingsModal').classList.remove('hidden');
 $('#settingsClose').onclick=()=>$('#settingsModal').classList.add('hidden');
 $('#settingsModal').addEventListener('click',e=>{if(e.target.id==='settingsModal')$('#settingsModal').classList.add('hidden');});
