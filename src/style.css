@@ -30,3 +30,9 @@ td,th{padding:8px 10px;font-size:12px;line-height:1.5}
  .history-filters input[type=date]{width:clamp(128px,43vw,158px);font-size:12px}
  .bar-title{font-size:16px}
 }
+
+/* Keep the history back button pinned to the far left in RTL layouts. */
+.history-bar{direction:ltr;justify-content:space-between;gap:0}
+.history-bar #historyBack{order:0;margin-right:auto;flex:0 0 38px}
+.history-bar .bar-title{order:1;margin-left:12px}
+.history-bar span{order:2;flex:1}
