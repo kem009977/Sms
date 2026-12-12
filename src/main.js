@@ -51,12 +51,10 @@ const cleanRows = raw => raw.map(x=>({name:norm(pick(x,['name','customer','custo
 let sqlDb=null, pendingRaw=[];
 function setupColumns(headers){
  const opts=headers.map(h=>'<option value="'+escapeHtml(h)+'">'+escapeHtml(h)+'</option>').join('');
- $('#nameSelect').innerHTML='<option value="">بدون اسم</option>'+opts;
  $('#phoneSelect').innerHTML=opts; $('#messageSelect').innerHTML=opts;
- const guess=(re)=>headers.find(h=>re.test(h))||headers[0];
- $('#nameSelect').value=headers.find(h=>/name|customer|اسم/i.test(h))||'';
- $('#phoneSelect').value=guess(/phone|mobile|number|tel|رقم|جوال|هاتف/i);
- $('#messageSelect').value=guess(/message|sms|text|body|رسالة/i);
+ const guess=(re,prefix)=>headers.find(h=>String(h).trim().toLowerCase().startsWith(prefix))||headers.find(h=>re.test(h))||headers[0];
+ $('#phoneSelect').value=guess(/phone|mobile|number|tel|رقم|جوال|هاتف/i,'phon');
+ $('#messageSelect').value=guess(/message|sms|text|body|رسالة/i,'messg');
  $('#importConfig').classList.remove('hidden');
 }
 function fillDbColumns(){
